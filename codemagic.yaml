@@ -1,0 +1,48 @@
+workflows:
+  array-validation:
+    name: array — compile and test
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Run Swift domain and persistence tests
+        script: swift test
+      - name: Build unsigned iPhone and companion targets
+        script: |
+          set -o pipefail
+          xcodebuild -project Gather.xcodeproj -scheme Gather -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project Gather.xcodeproj -scheme GatherWatch -configuration Debug -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
+    artifacts:
+      - /tmp/xcodebuild_logs/*.log
+
+  array-testflight:
+    name: array — TestFlight internal
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    integrations:
+      app_store_connect: array-app-store-connect
+    environment:
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.toddkranenburg.array
+    scripts:
+      - name: Run Swift domain and persistence tests
+        script: swift test
+      - name: Apply signing profiles for phone and companion
+        script: xcode-project use-profiles
+      - name: Set a unique build number on both targets
+        script: |
+          agvtool new-version -all "$PROJECT_BUILD_NUMBER"
+      - name: Archive and export signed iOS app
+        script: xcode-project build-ipa --project Gather.xcodeproj --scheme Gather
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        beta_groups:
+          - Internal testers

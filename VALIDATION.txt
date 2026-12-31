@@ -1,0 +1,3 @@
+PASS: Xcode project reference graph, source paths, two-target structure, property lists, shared schemes, and icon asset metadata.
+NOT RUN: Swift compiler, Swift test suite, Apple SDK compilation, UI rendering, signing, Siri, and physical-device/Watch tests.
+This package is an uncompiled first engineering build. Follow START_HERE.md on a Mac.
